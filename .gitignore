@@ -1,0 +1,10 @@
+.venv/
+build/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*.so
+*.ncu-rep
+*.nsys-rep
+*.sqlite
+.vscode
