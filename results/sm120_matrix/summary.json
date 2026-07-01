@@ -1,0 +1,74 @@
+{
+  "total": 36,
+  "successful": 36,
+  "failed": 0,
+  "packed_geomean_speedup_vs_pat": 1.0837565981383246,
+  "packed_geomean_speedup_vs_flash": 2.4941167967331817,
+  "packed_wins_vs_pat": 36,
+  "packed_wins_vs_flash": 34,
+  "packed_best_vs_pat": {
+    "case_id": "prefix_tokens_1024",
+    "speedup": 1.2963823018895677
+  },
+  "packed_worst_vs_pat": {
+    "case_id": "candidate_sequences_4",
+    "speedup": 1.0022688115209695
+  },
+  "packed_best_vs_flash": {
+    "case_id": "candidate_sequences_64",
+    "speedup": 4.7596497810405705
+  },
+  "packed_worst_vs_flash": {
+    "case_id": "batch_size_1",
+    "speedup": 0.3070983573548622
+  },
+  "max_abs_error_packed_vs_pat": 0.0,
+  "max_abs_error_flash_vs_pat": 0.00048828125,
+  "sweeps": {
+    "batch_size": {
+      "cases": 6,
+      "packed_geomean_speedup_vs_pat": 1.0660561742071033,
+      "packed_geomean_speedup_vs_flash": 1.5607100177203008
+    },
+    "branching_levels": {
+      "cases": 3,
+      "packed_geomean_speedup_vs_pat": 1.0788120461328632,
+      "packed_geomean_speedup_vs_flash": 3.7216165542839863
+    },
+    "candidate_sequences": {
+      "cases": 5,
+      "packed_geomean_speedup_vs_pat": 1.0328451700718686,
+      "packed_geomean_speedup_vs_flash": 3.789088559030813
+    },
+    "dtype": {
+      "cases": 2,
+      "packed_geomean_speedup_vs_pat": 1.1288046961582168,
+      "packed_geomean_speedup_vs_flash": 2.550660730440377
+    },
+    "gqa_ratio": {
+      "cases": 4,
+      "packed_geomean_speedup_vs_pat": 1.0890064858763058,
+      "packed_geomean_speedup_vs_flash": 2.6498704306332765
+    },
+    "head_dim": {
+      "cases": 2,
+      "packed_geomean_speedup_vs_pat": 1.1428343025911103,
+      "packed_geomean_speedup_vs_flash": 2.6601035480716737
+    },
+    "prefix_tokens": {
+      "cases": 5,
+      "packed_geomean_speedup_vs_pat": 1.1062028741690504,
+      "packed_geomean_speedup_vs_flash": 2.7007981936541197
+    },
+    "sharing_ratio": {
+      "cases": 5,
+      "packed_geomean_speedup_vs_pat": 1.0884291841980842,
+      "packed_geomean_speedup_vs_flash": 1.9041128137208838
+    },
+    "suffix_tokens": {
+      "cases": 4,
+      "packed_geomean_speedup_vs_pat": 1.0897756074649294,
+      "packed_geomean_speedup_vs_flash": 2.5297017618012045
+    }
+  }
+}

@@ -6,13 +6,21 @@ from typing import Literal
 import torch
 
 
-Scenario = Literal["no_share", "one_level", "two_level", "long_tail"]
+Scenario = Literal[
+    "no_share",
+    "one_level",
+    "two_level",
+    "hierarchical",
+    "long_tail",
+]
 
 
 @dataclass(frozen=True)
 class WorkloadConfig:
     scenario: Scenario = "one_level"
     batch_size: int = 16
+    cohort_size: int | None = None
+    branching_levels: int = 1
     block_size: int = 16
     shared_prefix_blocks: int = 32
     branch_prefix_blocks: int = 16

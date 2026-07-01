@@ -180,6 +180,40 @@ lengths, dtype, head configuration, and softmax scale. Outputs and backend
 metadata are allocated before timing. The timed path performs no KV gathering,
 length grouping, layout conversion, or output copying.
 
+### Full Parameter Matrix
+
+Run the 36-case coverage matrix:
+
+```bash
+.venv/bin/python matrix_bench.py \
+  --warmup 50 \
+  --iterations 200 \
+  --output-dir results/sm120_matrix
+```
+
+This independently sweeps batch size, prefix length, candidates sharing one
+prefix, branch depth, suffix length, GQA ratio, dtype, head dimension, and
+shared-token ratio. Each case changes one axis from the base configuration, so
+the summary remains attributable. The much larger Cartesian mode is available
+for bounded experiments:
+
+```bash
+.venv/bin/python matrix_bench.py \
+  --mode cartesian \
+  --max-cases 100 \
+  --output-dir results/sm120_cartesian
+```
+
+Resume an interrupted run with `--resume`, or select axes with, for example,
+`--sweeps prefix_tokens candidate_sequences sharing_ratio`.
+
+The matrix runner writes each case immediately to `cases.jsonl`, then creates:
+
+- `cases.csv`: latency percentiles, correctness errors, workload dimensions,
+  shared-token ratio, KV storage reduction, and speedups for every case;
+- `summary.md`: readable per-case table and per-axis geometric means;
+- `summary.json`: machine-readable aggregate results.
+
 ## Optimize PackedAttention
 
 Edit only `csrc/packed/`, then use the **Build Only PackedAttention** command.

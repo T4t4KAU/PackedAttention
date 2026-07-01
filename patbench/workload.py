@@ -30,9 +30,22 @@ def _validate_config(cfg: WorkloadConfig) -> None:
         raise ValueError("block_size must be positive")
     if cfg.num_query_heads % cfg.num_kv_heads != 0:
         raise ValueError("num_query_heads must be divisible by num_kv_heads")
+    if cfg.cohort_size is not None:
+        if cfg.cohort_size <= 0 or cfg.cohort_size > cfg.batch_size:
+            raise ValueError("cohort_size must be in [1, batch_size]")
+        if cfg.batch_size % cfg.cohort_size != 0:
+            raise ValueError("batch_size must be divisible by cohort_size")
+    if cfg.branching_levels not in (1, 2, 4):
+        raise ValueError("branching_levels must be 1, 2, or 4")
     if cfg.head_dim not in (64, 128):
         raise ValueError("Current PAT path expects head_dim 64 or 128")
-    if cfg.scenario not in ("no_share", "one_level", "two_level", "long_tail"):
+    if cfg.scenario not in (
+        "no_share",
+        "one_level",
+        "two_level",
+        "hierarchical",
+        "long_tail",
+    ):
         raise ValueError(f"Unsupported scenario: {cfg.scenario}")
 
 
@@ -51,27 +64,51 @@ def generate_workload(cfg: WorkloadConfig) -> Workload:
     segments: list[Segment] = []
 
     all_seqs = tuple(range(cfg.batch_size))
+    cohort_size = cfg.cohort_size or cfg.batch_size
+    cohorts = tuple(
+        all_seqs[start : start + cohort_size]
+        for start in range(0, cfg.batch_size, cohort_size)
+    )
 
     if cfg.scenario != "no_share" and cfg.shared_prefix_blocks > 0:
-        root_blocks = alloc.alloc(cfg.shared_prefix_blocks)
-        root_len = cfg.shared_prefix_blocks * cfg.block_size
-        segments.append(Segment(all_seqs, root_blocks, root_len, "root"))
-        for seq_id in all_seqs:
-            block_rows[seq_id].extend(root_blocks)
-            seq_lens[seq_id] += root_len
-
-    if cfg.scenario == "two_level":
-        midpoint = max(1, cfg.batch_size // 2)
-        groups = (tuple(range(0, midpoint)), tuple(range(midpoint, cfg.batch_size)))
-        for group_id, seq_ids in enumerate(groups):
-            if not seq_ids:
-                continue
-            blocks = alloc.alloc(cfg.branch_prefix_blocks)
-            seg_len = cfg.branch_prefix_blocks * cfg.block_size
-            segments.append(Segment(seq_ids, blocks, seg_len, f"branch_{group_id}"))
+        for cohort_id, seq_ids in enumerate(cohorts):
+            root_blocks = alloc.alloc(cfg.shared_prefix_blocks)
+            root_len = cfg.shared_prefix_blocks * cfg.block_size
+            segments.append(
+                Segment(seq_ids, root_blocks, root_len, f"root_{cohort_id}")
+            )
             for seq_id in seq_ids:
-                block_rows[seq_id].extend(blocks)
-                seq_lens[seq_id] += seg_len
+                block_rows[seq_id].extend(root_blocks)
+                seq_lens[seq_id] += root_len
+
+    hierarchy_depth = 1
+    if cfg.scenario == "two_level":
+        hierarchy_depth = 2
+    elif cfg.scenario == "hierarchical":
+        hierarchy_depth = cfg.branching_levels
+
+    for level in range(1, hierarchy_depth):
+        groups_per_cohort = 2**level
+        for cohort_id, cohort in enumerate(cohorts):
+            for group_id in range(groups_per_cohort):
+                start = len(cohort) * group_id // groups_per_cohort
+                end = len(cohort) * (group_id + 1) // groups_per_cohort
+                seq_ids = cohort[start:end]
+                if not seq_ids:
+                    continue
+                blocks = alloc.alloc(cfg.branch_prefix_blocks)
+                seg_len = cfg.branch_prefix_blocks * cfg.block_size
+                segments.append(
+                    Segment(
+                        seq_ids,
+                        blocks,
+                        seg_len,
+                        f"branch_l{level}_c{cohort_id}_g{group_id}",
+                    )
+                )
+                for seq_id in seq_ids:
+                    block_rows[seq_id].extend(blocks)
+                    seq_lens[seq_id] += seg_len
 
     for seq_id in all_seqs:
         if cfg.scenario == "long_tail" and seq_id < cfg.long_tail_count:
